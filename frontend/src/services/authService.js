@@ -1,4 +1,15 @@
-const API_URL = "http://localhost:5000/api";
+import { apiUrl as API_URL, refreshSession } from "./apiClient";
+
+export const registerUser = async (name, email, password) => {
+  const response = await fetch(`${API_URL}/auth/register`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, email, password }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.message || "Registration failed");
+  return data;
+};
 
 export const loginUser = async (email, password) => {
   const response = await fetch(`${API_URL}/auth/login`, {
@@ -24,10 +35,7 @@ export const loginUser = async (email, password) => {
 };
 
 export const refreshAccessToken = async () => {
-  const response = await fetch(`${API_URL}/auth/refresh`, {
-    method: "POST",
-    credentials: "include",
-  });
+  const response = await refreshSession();
 
   const data = await response.json();
 
@@ -36,4 +44,15 @@ export const refreshAccessToken = async () => {
   }
 
   return data;
+};
+
+export const logoutUser = async () => {
+  const response = await fetch(`${API_URL}/auth/logout`, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!response.ok) {
+    const data = await response.json();
+    throw new Error(data.message || "Logout failed");
+  }
 };

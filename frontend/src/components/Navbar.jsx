@@ -1,17 +1,26 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
+import { logoutUser } from "../services/authService";
 
 const Navbar = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [error, setError] = useState("");
+  const { logout } = useAuth();
+  const navigate = useNavigate();
 
   const handleLogout = async () => {
     try {
-      // We will connect this to the backend logout API later.
-      console.log("Logout");
-
-      // After API logout:
-      // navigate("/login");
+      setError("");
+      setIsLoggingOut(true);
+      await logoutUser();
+      logout();
+      navigate("/login", { replace: true });
     } catch (error) {
-      console.error("Logout failed:", error);
+      setError(error.message || "Logout failed. Please try again.");
+    } finally {
+      setIsLoggingOut(false);
     }
   };
 
@@ -64,14 +73,17 @@ const Navbar = () => {
               <button
                 type="button"
                 onClick={handleLogout}
+                disabled={isLoggingOut}
                 className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-red-400 transition hover:bg-slate-800 hover:text-red-300"
               >
                 <span>
                   ↪
                 </span>
 
-                Logout
+                {isLoggingOut ? "Logging out..." : "Logout"}
               </button>
+
+              {error && <p role="alert" className="px-4 pb-3 text-sm text-red-400">{error}</p>}
 
             </div>
           )}

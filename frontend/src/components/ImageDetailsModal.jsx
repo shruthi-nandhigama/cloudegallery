@@ -1,4 +1,21 @@
+import { useState } from "react";
+import { shareImage } from "../services/imageService";
+
 const ImageDetailsModal = ({ image, isOpen, onClose }) => {
+  const [shareUrl, setShareUrl] = useState("");
+  const [shareError, setShareError] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [sharing, setSharing] = useState(false);
+
+  const handleShare = async () => {
+    setSharing(true); setShareError(""); setCopied(false);
+    try {
+      const data = await shareImage(image._id);
+      setShareUrl(data.url);
+      try { await navigator.clipboard.writeText(data.url); setCopied(true); } catch { /* The link remains available to copy manually. */ }
+    } catch (error) { setShareError(error.message); }
+    finally { setSharing(false); }
+  };
   if (!isOpen || !image) {
     return null;
   }
@@ -9,7 +26,7 @@ const ImageDetailsModal = ({ image, isOpen, onClose }) => {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl overflow-hidden rounded-2xl border border-slate-800 bg-slate-950 shadow-2xl"
+        className="max-h-[95vh] w-full max-w-7xl overflow-y-auto rounded-2xl border border-slate-800 bg-slate-950 shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Header */}
@@ -34,14 +51,14 @@ const ImageDetailsModal = ({ image, isOpen, onClose }) => {
         </div>
 
         {/* Content */}
-        <div className="grid md:grid-cols-[1.5fr_1fr]">
+        <div className="grid md:grid-cols-[3fr_1fr]">
 
           {/* Image */}
           <div className="flex items-center justify-center bg-black p-4">
             <img
               src={image.imageUrl}
               alt={image.title}
-              className="max-h-[70vh] w-full rounded-xl object-contain"
+              className="max-h-[80vh] w-full rounded-xl object-contain"
             />
           </div>
 
@@ -68,17 +85,12 @@ const ImageDetailsModal = ({ image, isOpen, onClose }) => {
               </p>
             </div>
 
-            <div className="mt-6 border-t border-slate-800 pt-5">
-              <p className="text-xs font-medium uppercase tracking-wider text-indigo-400">
-                Photo ID
-              </p>
-
-              <p className="mt-2 break-all text-sm text-slate-500">
-                {image.id}
-              </p>
-            </div>
-
             <div className="mt-auto pt-8">
+              <button type="button" disabled={sharing} onClick={handleShare} className="mb-3 w-full rounded-xl bg-indigo-600 px-5 py-3 text-sm font-medium text-white disabled:opacity-50">
+                {sharing ? "Creating link..." : "Share photo"}
+              </button>
+              {shareError && <p role="alert" className="mb-3 text-sm text-red-400">{shareError}</p>}
+              {shareUrl && <div className="mb-3"><p role="status" className="mb-2 text-sm text-slate-400">{copied ? "Link copied." : "Copy the link below."} Anyone with this link can view the photo for up to one hour.</p><input aria-label="Photo share link" readOnly value={shareUrl} onFocus={(event) => event.target.select()} className="w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs text-white" /></div>}
               <button
                 type="button"
                 onClick={onClose}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import AuthLayout from "../layouts/AuthLayout";
 import { loginUser } from "../services/authService";
@@ -7,6 +7,7 @@ import { useAuth } from "../hooks/useAuth";
 
 const Login = () => {
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { login } = useAuth();
 
@@ -25,7 +26,7 @@ const Login = () => {
     try {
       const data = await loginUser(email, password);
 
-      login(data.user, data.accessToken);
+      login(data.user);
 
       navigate("/dashboard");
     } catch (error) {
@@ -45,6 +46,12 @@ const Login = () => {
         <p className="mt-2 text-slate-500">
           Sign in to access your gallery.
         </p>
+
+        {location.state?.registrationSuccess && (
+          <div role="status" className="mt-5 rounded-xl border border-green-500/20 bg-green-500/10 px-4 py-3 text-sm text-green-400">
+            Account created successfully. Please sign in.
+          </div>
+        )}
 
         {error && (
           <div className="mt-5 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-400">

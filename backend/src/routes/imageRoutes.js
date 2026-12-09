@@ -4,6 +4,7 @@ const {
   createImage,
   getImages,
   getImage,
+  shareImage,
   updateImage,
   deleteImage,
 } = require("../controllers/imageController");
@@ -16,9 +17,11 @@ router.post("/", protect, upload.single("image"), createImage);
 
 router.get("/", protect, getImages);
 
+router.get("/:id/share", protect, shareImage);
+
 router.get("/:id", protect, getImage);
 
-router.put("/:id", protect, updateImage);
+router.put("/:id", protect, upload.single("image"), updateImage);
 
 router.delete("/:id", protect, deleteImage);
 

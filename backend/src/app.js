@@ -7,15 +7,23 @@ require("dotenv").config();
 
 const imageRoutes = require("./routes/imageRoutes");
 const authRoutes = require("./routes/authRoutes");
+const collectionRoutes = require("./routes/collectionRoutes");
 
 const app = express();
+const frontendOrigin = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
 
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: frontendOrigin,
     credentials: true,
   })
 );
+app.use((req, res, next) => {
+  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) && req.get("origin") && req.get("origin") !== frontendOrigin) {
+    return res.status(403).json({ message: "Origin not allowed" });
+  }
+  next();
+});
 app.use(express.json());
 app.use(cookieParser());
 
@@ -37,6 +45,7 @@ app.get("/", (req, res) => {
 
 app.use("/api/images", imageRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/collections", collectionRoutes);
 
 const PORT = process.env.PORT || 5000;
 
