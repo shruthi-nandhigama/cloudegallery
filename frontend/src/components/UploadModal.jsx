@@ -1,10 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { useAuth } from "../hooks/useAuth";
 import { uploadImage } from "../services/imageService";
 
-const UploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
-  const { accessToken } = useAuth();
+const UploadModal = ({ onUploadSuccess }) => {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -13,27 +11,37 @@ const UploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [fileInputKey, setFileInputKey] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
 
-  if (!isOpen) {
-    return null;
-  }
+  useEffect(() => {
+    return () => {
+      if (preview) URL.revokeObjectURL(preview);
+    };
+  }, [preview]);
 
-  const handleFileChange = (event) => {
-    const file = event.target.files[0];
-
-    if (!file) {
+  const selectFile = (file) => {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) {
+      setSelectedFile(null);
+      setPreview("");
+      setFileInputKey((key) => key + 1);
+      setSuccess("");
+      setError("Choose a JPG, PNG or WebP image no larger than 10 MB.");
       return;
     }
-
     setSelectedFile(file);
     setPreview(URL.createObjectURL(file));
     setError("");
+    setSuccess("");
   };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
 
     setError("");
+    setSuccess("");
 
     if (!title.trim()) {
       setError("Title is required");
@@ -49,19 +57,16 @@ const UploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
       setIsLoading(true);
 
       const response = await uploadImage(
-        accessToken,
         title,
         description,
         selectedFile
       );
 
-      console.log("Upload successful:", response);
-
       if (onUploadSuccess) {
         onUploadSuccess(response.data);
       }
-
-      handleClose();
+      resetForm();
+      setSuccess("Photo uploaded successfully.");
     } catch (error) {
       console.error("Upload failed:", error);
 
@@ -71,20 +76,19 @@ const UploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
     }
   };
 
-  const handleClose = () => {
+  const resetForm = () => {
     setTitle("");
     setDescription("");
     setSelectedFile(null);
     setPreview("");
     setError("");
-    setIsLoading(false);
-
-    onClose();
+    setFileInputKey((key) => key + 1);
+    setIsDragging(false);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-950 p-6 shadow-2xl">
+    <div className="flex min-h-full items-center justify-center p-4">
+      <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-950 p-4 shadow-2xl sm:p-5">
 
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -98,13 +102,6 @@ const UploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleClose}
-            className="text-xl text-slate-500 transition hover:text-white"
-          >
-            ✕
-          </button>
         </div>
 
         {/* Error */}
@@ -113,10 +110,11 @@ const UploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
             {error}
           </div>
         )}
+        {success && <div role="status" className="mt-5 rounded-xl border border-green-500/20 bg-green-500/10 px-4 py-3 text-sm text-green-400">{success}</div>}
 
         <form
           onSubmit={handleSubmit}
-          className="mt-6 space-y-5"
+          className="mt-4 space-y-3"
         >
 
           {/* Image */}
@@ -125,13 +123,18 @@ const UploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
               Photo
             </label>
 
-            <label className="flex min-h-48 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-700 bg-slate-900 transition hover:border-indigo-500">
+            <label
+              onDragOver={(event) => { event.preventDefault(); if (!isLoading) { event.dataTransfer.dropEffect = "copy"; setIsDragging(true); } }}
+              onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setIsDragging(false); }}
+              onDrop={(event) => { event.preventDefault(); setIsDragging(false); if (!isLoading) selectFile(event.dataTransfer.files[0]); }}
+              className={`flex h-[clamp(7rem,20vh,12rem)] cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed bg-slate-900 transition hover:border-indigo-500 ${isDragging ? "border-indigo-400 ring-2 ring-indigo-500/40" : "border-slate-700"}`}
+            >
 
               {preview ? (
                 <img
                   src={preview}
                   alt="Preview"
-                  className="h-48 w-full object-cover"
+                  className="h-full w-full object-contain"
                 />
               ) : (
                 <div className="text-center">
@@ -140,20 +143,23 @@ const UploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
                   </div>
 
                   <p className="mt-2 text-sm text-slate-400">
-                    Click to select an image
+                    Drag and drop an image, or click to select
                   </p>
 
                   <p className="mt-1 text-xs text-slate-600">
-                    JPG, PNG or WEBP
+                    JPG, PNG or WebP, up to 10 MB
                   </p>
                 </div>
               )}
 
               <input
+                key={fileInputKey}
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
-                onChange={handleFileChange}
-                className="hidden"
+                onChange={(event) => selectFile(event.target.files[0])}
+                disabled={isLoading}
+                aria-label="Choose an image to upload"
+                className="sr-only"
               />
             </label>
           </div>
@@ -187,21 +193,21 @@ const UploadModal = ({ isOpen, onClose, onUploadSuccess }) => {
                 setDescription(event.target.value)
               }
               placeholder="Enter a description"
-              rows="3"
+              rows="2"
               className="w-full resize-none rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 text-white outline-none placeholder:text-slate-600 focus:border-indigo-500"
             />
           </div>
 
           {/* Buttons */}
-          <div className="flex justify-end gap-3 pt-2">
+          <div className="flex justify-end gap-3">
 
             <button
               type="button"
-              onClick={handleClose}
+              onClick={() => { resetForm(); setSuccess(""); }}
               disabled={isLoading}
               className="rounded-xl border border-slate-800 px-5 py-3 text-sm font-medium text-slate-300 transition hover:bg-slate-900 disabled:opacity-50"
             >
-              Cancel
+              Clear
             </button>
 
             <button

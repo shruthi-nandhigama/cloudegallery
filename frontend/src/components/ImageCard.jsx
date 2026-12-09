@@ -15,11 +15,27 @@ const ImageCard = ({
         <img
           src={image.imageUrl}
           alt={image.title}
-          className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+          className="h-full w-full object-contain"
         />
 
         {/* Actions */}
-        <div className="absolute inset-x-0 bottom-0 flex justify-end gap-2 bg-linear-to-t from-black/70 to-transparent p-4 opacity-0 transition group-hover:opacity-100">
+        <div className="absolute inset-x-0 bottom-0 flex justify-end gap-2 bg-linear-to-t from-black/70 to-transparent p-4">
+
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onClick(image);
+            }}
+            className="flex h-9 w-9 items-center justify-center rounded-lg bg-black/60 text-white backdrop-blur transition hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-white"
+            aria-label={`Preview ${image.title}`}
+            title="Preview photo"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+          </button>
 
           <button
             type="button"

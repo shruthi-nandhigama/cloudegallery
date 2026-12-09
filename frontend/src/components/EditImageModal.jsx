@@ -1,22 +1,26 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { updateImage } from "../services/imageService";
 
 const EditImageModal = ({
   image,
   isOpen,
   onClose,
+  onSave,
 }) => {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const [title, setTitle] = useState(image?.title || "");
+  const [description, setDescription] = useState(image?.description || "");
   const [selectedFile, setSelectedFile] = useState(null);
   const [preview, setPreview] = useState("");
+  const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   if (!isOpen || !image) {
     return null;
   }
 
-  const currentTitle = title || image.title;
-  const currentDescription =
-    description || image.description || "";
+  const currentTitle = title;
 
   const currentPreview =
     preview || image.imageUrl;
@@ -35,19 +39,20 @@ const EditImageModal = ({
     setPreview(imageUrl);
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-
-    console.log({
-      imageId: image.id,
-      title: currentTitle,
-      description: currentDescription,
-      file: selectedFile,
-    });
-
-    // S3 + API update will be connected later.
-
-    onClose();
+    if (!title.trim()) { setError("Title is required"); return; }
+    setError("");
+    setIsSaving(true);
+    try {
+      const response = await updateImage(image._id, title.trim(), description, selectedFile);
+      onSave(response.data);
+      onClose();
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -71,6 +76,7 @@ const EditImageModal = ({
           <button
             type="button"
             onClick={onClose}
+            disabled={isSaving}
             className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
           >
             ✕
@@ -81,6 +87,8 @@ const EditImageModal = ({
         <form onSubmit={handleSubmit}>
 
           <div className="space-y-5 p-6">
+
+            {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
 
             {/* Image */}
             <div>
@@ -94,7 +102,7 @@ const EditImageModal = ({
                 <img
                   src={currentPreview}
                   alt={currentTitle}
-                  className="h-64 w-full object-cover"
+                  className="h-64 w-full object-contain"
                 />
 
                 <label className="absolute bottom-3 right-3 cursor-pointer">
@@ -125,7 +133,7 @@ const EditImageModal = ({
 
               <input
                 type="text"
-                value={title || image.title}
+                value={title}
                 onChange={(event) => setTitle(event.target.value)}
                 className="w-full rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-indigo-500"
               />
@@ -141,7 +149,7 @@ const EditImageModal = ({
 
               <textarea
                 rows="3"
-                value={description || image.description || ""}
+                value={description}
                 onChange={(event) =>
                   setDescription(event.target.value)
                 }
@@ -158,6 +166,7 @@ const EditImageModal = ({
             <button
               type="button"
               onClick={onClose}
+              disabled={isSaving}
               className="rounded-xl border border-slate-800 px-5 py-3 text-sm text-slate-400 hover:bg-slate-900 hover:text-white"
             >
               Cancel
@@ -165,9 +174,10 @@ const EditImageModal = ({
 
             <button
               type="submit"
+              disabled={isSaving}
               className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-500"
             >
-              Save changes
+              {isSaving ? "Saving..." : "Save changes"}
             </button>
 
           </div>

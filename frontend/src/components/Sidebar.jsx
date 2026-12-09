@@ -1,43 +1,34 @@
-const Sidebar = () => {
+const Sidebar = ({ onUpload, onPhotos, onCollections, activeView }) => {
   return (
-    <aside className="hidden w-60 shrink-0 border-r border-slate-800 bg-slate-950 md:block">
+    <aside className="shrink-0 border-b border-slate-800 bg-slate-950 md:w-60 md:border-b-0 md:border-r">
       <div className="flex h-full flex-col p-4">
 
-        <nav>
+        <nav className="flex gap-2 md:flex-col" aria-label="Gallery navigation">
           <button
             type="button"
-            className="flex w-full items-center gap-3 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-medium text-white"
+            onClick={onUpload}
+            aria-current={activeView === "upload" ? "page" : undefined}
+            className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ${activeView === "upload" ? "bg-indigo-600 text-white" : "text-slate-300 hover:bg-slate-900 hover:text-white"}`}
           >
             <span>
               ▦
             </span>
 
+            Upload
+          </button>
+          <button
+            type="button"
+            onClick={onPhotos}
+            aria-current={activeView === "photos" ? "page" : undefined}
+            className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ${activeView === "photos" ? "bg-indigo-600 text-white" : "text-slate-300 hover:bg-slate-900 hover:text-white"}`}
+          >
+            <span aria-hidden="true">▦</span>
             All Photos
           </button>
+          <button type="button" onClick={onCollections} aria-current={activeView === "collections" ? "page" : undefined} className={`flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium ${activeView === "collections" ? "bg-indigo-600 text-white" : "text-slate-300 hover:bg-slate-900 hover:text-white"}`}>
+            <span aria-hidden="true">▣</span> Collections
+          </button>
         </nav>
-
-        {/* Storage */}
-        <div className="mt-auto rounded-2xl bg-slate-900 p-4">
-
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-400">
-              Storage
-            </span>
-
-            <span className="text-xs text-slate-500">
-              0%
-            </span>
-          </div>
-
-          <div className="h-2 overflow-hidden rounded-full bg-slate-800">
-            <div className="h-full w-0 rounded-full bg-indigo-500" />
-          </div>
-
-          <p className="mt-3 text-xs text-slate-500">
-            0 MB of 10 GB used
-          </p>
-
-        </div>
 
       </div>
     </aside>

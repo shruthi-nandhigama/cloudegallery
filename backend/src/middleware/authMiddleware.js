@@ -2,16 +2,13 @@ const jwt = require("jsonwebtoken");
 
 const protect = (req, res, next) => {
   try {
-    const authHeader = req.headers.authorization;
-
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    const accessToken = req.cookies.accessToken;
+    if (!accessToken) {
       return res.status(401).json({
         success: false,
         message: "Access token required",
       });
     }
-
-    const accessToken = authHeader.split(" ")[1];
 
     const decoded = jwt.verify(
       accessToken,

@@ -1,4 +1,5 @@
 const Image = require("../models/imageModel");
+const Collection = require("../models/collectionModel");
 const {
   uploadToS3,
   getPresignedUrl,
@@ -136,24 +137,27 @@ const getImage = async (req, res) => {
   }
 };
 
+const shareImage = async (req, res) => {
+  try {
+    const image = await Image.findOne({ _id: req.params.id, userId: req.user.userId });
+    if (!image) return res.status(404).json({ message: "Image not found" });
+    const url = await getPresignedUrl(image.s3Key);
+    res.json({ success: true, url, expiresIn: 3600 });
+  } catch (error) {
+    res.status(500).json({ message: "Could not create share link" });
+  }
+};
+
 
 // ============================
 // UPDATE USER IMAGE
 // ============================
 
 const updateImage = async (req, res) => {
+  let newKey;
+  let saved = false;
   try {
-    const image = await Image.findOneAndUpdate(
-      {
-        _id: req.params.id,
-        userId: req.user.userId,
-      },
-      req.body,
-      {
-        new: true,
-        runValidators: true,
-      }
-    );
+    const image = await Image.findOne({ _id: req.params.id, userId: req.user.userId });
 
     if (!image) {
       return res.status(404).json({
@@ -162,11 +166,36 @@ const updateImage = async (req, res) => {
       });
     }
 
+    const { title, description } = req.body;
+    if (typeof title !== "string" || !title.trim()) {
+      return res.status(400).json({ success: false, message: "Title is required" });
+    }
+    const oldKey = image.s3Key;
+    if (req.file) {
+      const extension = req.file.originalname.split(".").pop();
+      newKey = `users/${req.user.userId}/images/${crypto.randomUUID()}.${extension}`;
+      await uploadToS3(req.file, newKey);
+      image.s3Key = newKey;
+      image.imageUrl = `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${newKey}`;
+    }
+    image.title = title;
+    image.description = description || "";
+    await image.save();
+    saved = true;
+    if (newKey) {
+      try { await deleteFromS3(oldKey); }
+      catch (error) { console.error("Failed to remove previous image:", error); }
+    }
+    const signedUrl = await getPresignedUrl(image.s3Key);
     res.status(200).json({
       success: true,
-      data: image,
+      data: { ...image.toObject(), imageUrl: signedUrl },
     });
   } catch (error) {
+    if (newKey && !saved) {
+      try { await deleteFromS3(newKey); }
+      catch (cleanupError) { console.error("Failed to clean up replacement image:", cleanupError); }
+    }
     res.status(500).json({
       success: false,
       message: error.message,
@@ -200,6 +229,8 @@ const deleteImage = async (req, res) => {
     await Image.deleteOne({
       _id: image._id,
     });
+    try { await Collection.updateMany({ userId: req.user.userId }, { $pull: { imageIds: image._id } }); }
+    catch (error) { console.error("Failed to remove photo from collections:", error); }
 
     res.status(200).json({
       success: true,
@@ -220,6 +251,7 @@ module.exports = {
   createImage,
   getImages,
   getImage,
+  shareImage,
   updateImage,
   deleteImage,
 };

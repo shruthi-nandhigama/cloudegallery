@@ -2,6 +2,13 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+  path: "/",
+};
+
 const User = require("../models/userModel");
 
 const {
@@ -113,17 +120,15 @@ const loginUser = async (req, res) => {
     await user.save();
 
     // Send refresh token as HttpOnly cookie
+    res.cookie("accessToken", accessToken, cookieOptions);
     res.cookie("refreshToken", refreshToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
+      ...cookieOptions,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.status(200).json({
       success: true,
       message: "Login successful",
-      accessToken,
       user: {
         id: user._id,
         name: user.name,
@@ -203,16 +208,15 @@ const refreshAccessToken = async (req, res) => {
     );
 
     // Replace old refresh token
+    res.cookie("accessToken", newAccessToken, cookieOptions);
     res.cookie("refreshToken", newRefreshToken, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "lax",
+      ...cookieOptions,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.status(200).json({
       success: true,
-      accessToken: newAccessToken,
+      user: { id: user._id, name: user.name, email: user.email },
     });
   } catch (error) {
     return res.status(401).json({
@@ -246,7 +250,8 @@ const logoutUser = async (req, res) => {
       }
     }
 
-    res.clearCookie("refreshToken");
+    res.clearCookie("refreshToken", cookieOptions);
+    res.clearCookie("accessToken", cookieOptions);
 
     res.status(200).json({
       success: true,

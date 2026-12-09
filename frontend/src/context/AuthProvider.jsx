@@ -5,7 +5,7 @@ import { refreshAccessToken } from "../services/authService";
 
 const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [accessToken, setAccessToken] = useState(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -14,9 +14,9 @@ const AuthProvider = ({ children }) => {
         const data = await refreshAccessToken();
 
         setUser(data.user);
-        setAccessToken(data.accessToken);
-      } catch (error) {
-        console.log("No active session");
+        setIsAuthenticated(true);
+      } catch {
+        setIsAuthenticated(false);
       } finally {
         setIsLoading(false);
       }
@@ -25,21 +25,27 @@ const AuthProvider = ({ children }) => {
     restoreSession();
   }, []);
 
-  const login = (userData, token) => {
+  useEffect(() => {
+    const expire = () => { setUser(null); setIsAuthenticated(false); };
+    window.addEventListener("session-expired", expire);
+    return () => window.removeEventListener("session-expired", expire);
+  }, []);
+
+  const login = (userData) => {
     setUser(userData);
-    setAccessToken(token);
+    setIsAuthenticated(true);
   };
 
   const logout = () => {
     setUser(null);
-    setAccessToken(null);
+    setIsAuthenticated(false);
   };
 
   return (
     <AuthContext.Provider
       value={{
         user,
-        accessToken,
+        isAuthenticated,
         login,
         logout,
         isLoading,

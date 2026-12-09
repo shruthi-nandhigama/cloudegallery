@@ -3,6 +3,8 @@ const DeleteModal = ({
   isOpen,
   onClose,
   onConfirm,
+  isDeleting,
+  error,
 }) => {
   if (!isOpen || !image) {
     return null;
@@ -11,7 +13,7 @@ const DeleteModal = ({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-      onClick={onClose}
+      onClick={isDeleting ? undefined : onClose}
     >
 
       <div
@@ -35,6 +37,7 @@ const DeleteModal = ({
           <button
             type="button"
             onClick={onClose}
+            disabled={isDeleting}
             className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
           >
             ✕
@@ -44,6 +47,8 @@ const DeleteModal = ({
 
         {/* Content */}
         <div className="p-6">
+
+          {error && <p role="alert" className="mb-4 text-sm text-red-400">{error}</p>}
 
           <div className="flex items-start gap-4">
 
@@ -75,6 +80,7 @@ const DeleteModal = ({
           <button
             type="button"
             onClick={onClose}
+            disabled={isDeleting}
             className="rounded-xl border border-slate-800 px-5 py-3 text-sm text-slate-400 hover:bg-slate-900 hover:text-white"
           >
             Cancel
@@ -83,9 +89,10 @@ const DeleteModal = ({
           <button
             type="button"
             onClick={onConfirm}
+            disabled={isDeleting}
             className="rounded-xl bg-red-600 px-5 py-3 text-sm font-semibold text-white hover:bg-red-500"
           >
-            Delete photo
+            {isDeleting ? "Deleting..." : "Delete photo"}
           </button>
 
         </div>
